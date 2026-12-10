@@ -1,0 +1,1892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pranav Krishna · Artist</title>
+
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #050506;
+  font-family: 'Inter', system-ui, sans-serif;
+  overflow-x: hidden;
+}
+
+#scene-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.scroll-driver {
+  height: 420vh;
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.letterbox {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: 5vh;
+  background: #000;
+  z-index: 60;
+  pointer-events: none;
+}
+
+.letterbox.top { top: 0; }
+.letterbox.bottom { bottom: 0; }
+
+.vignette {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 35%,
+    rgba(0,0,0,0.75) 100%
+  );
+  pointer-events: none;
+  z-index: 50;
+}
+
+.grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 51;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation: grainShift 0.4s steps(2) infinite;
+}
+
+@keyframes grainShift {
+  0% { transform: translate(0, 0); }
+  50% { transform: translate(-2px, 1px); }
+  100% { transform: translate(1px, -2px); }
+}
+
+.title-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 40;
+  pointer-events: none;
+  color: #e8ddd0;
+  text-align: center;
+}
+
+.title-overlay h1 {
+  font-size: clamp(2rem, 5.5vw, 4.5rem);
+  font-weight: 200;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #f0e6dc;
+  text-shadow: 0 4px 40px rgba(0,0,0,0.95);
+  margin-bottom: 1rem;
+}
+
+.title-overlay h1 span {
+  color: #70c9ed;
+  font-weight: 500;
+  text-shadow: 0 0 28px rgba(55,166,218,0.35);
+}
+
+.title-overlay p {
+  font-size: 0.8rem;
+  letter-spacing: 0.55em;
+  text-transform: uppercase;
+  color: #b89b7a;
+  opacity: 0.75;
+}
+
+.end-overlay {
+  position: fixed;
+  left: 50%;
+  bottom: 10vh;
+  transform: translateX(-50%);
+  z-index: 45;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1s ease;
+}
+
+.end-overlay.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.end-overlay h2 {
+  font-size: 0.85rem;
+  font-weight: 300;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: #f0e6dc;
+  text-shadow: 0 2px 24px rgba(0,0,0,0.9);
+}
+
+.end-overlay p {
+  margin-top: 0.7rem;
+  font-size: 0.58rem;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: #b89b7a;
+  opacity: 0.8;
+}
+
+.end-overlay button {
+  margin-top: 1.4rem;
+  background: transparent;
+  border: 1px solid rgba(200,170,130,0.35);
+  color: #d8c4a4;
+  font-family: inherit;
+  font-size: 0.58rem;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  padding: 0.7rem 1.6rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.35s ease;
+}
+
+.end-overlay button:hover {
+  border-color: rgba(232,189,104,0.9);
+  color: #f2e2c4;
+  background: rgba(232,189,104,0.08);
+}
+
+.progress-bar-container {
+  position: fixed;
+  bottom: 3vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 180px;
+  height: 1.5px;
+  background: rgba(255,255,255,0.1);
+  z-index: 70;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(
+    90deg,
+    #287da9,
+    #70c9ed,
+    #e8bd68
+  );
+}
+
+.scroll-hint {
+  position: fixed;
+  bottom: 6.5vh;
+  left: 50%;
+  transform: translateX(-50%);
+  color: rgba(200,180,150,0.5);
+  font-size: 0.6rem;
+  letter-spacing: 0.45em;
+  text-transform: uppercase;
+  z-index: 70;
+  pointer-events: none;
+}
+
+::-webkit-scrollbar { width: 0; }
+</style>
+</head>
+
+<body>
+
+<canvas id="scene-canvas"></canvas>
+<div class="scroll-driver"></div>
+
+<div class="title-overlay" id="title-overlay">
+  <h1>Pranav <span>Krishna</span></h1>
+  <p>Artist · Scroll to witness the craft</p>
+</div>
+
+<div class="end-overlay" id="end-overlay">
+  <h2>Pranav Krishna H</h2>
+  <p>Artist · Illustration · Commissions Open</p>
+  <button id="replay-btn">Replay</button>
+</div>
+
+<div class="letterbox top"></div>
+<div class="letterbox bottom"></div>
+<div class="vignette"></div>
+<div class="grain"></div>
+
+<div class="progress-bar-container">
+  <div class="progress-bar-fill" id="progress-fill"></div>
+</div>
+
+<div class="scroll-hint" id="scroll-hint">Scroll</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.128.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+
+import * as THREE from 'three';
+
+import {
+  RoomEnvironment
+} from 'https://unpkg.com/three@0.128.0/examples/jsm/environments/RoomEnvironment.js';
+
+import {
+  EffectComposer
+} from 'https://unpkg.com/three@0.128.0/examples/jsm/postprocessing/EffectComposer.js';
+
+import {
+  RenderPass
+} from 'https://unpkg.com/three@0.128.0/examples/jsm/postprocessing/RenderPass.js';
+
+import {
+  UnrealBloomPass
+} from 'https://unpkg.com/three@0.128.0/examples/jsm/postprocessing/UnrealBloomPass.js';
+
+
+// ============================================================
+// RENDERER
+// ============================================================
+
+const canvas = document.getElementById('scene-canvas');
+
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true,
+  powerPreference: 'high-performance'
+});
+
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.outputEncoding = THREE.sRGBEncoding;
+
+
+// ============================================================
+// SCENE
+// ============================================================
+
+const scene = new THREE.Scene();
+
+scene.background = new THREE.Color(0x050506);
+scene.fog = new THREE.FogExp2(0x050506, 0.016);
+
+
+// ============================================================
+// CAMERA
+// ============================================================
+
+const camera = new THREE.PerspectiveCamera(
+  42,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  200
+);
+
+camera.position.set(0, 1.5, 16);
+
+
+// ============================================================
+// ENVIRONMENT
+// ============================================================
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+
+pmrem.compileEquirectangularShader();
+
+try {
+  const env = pmrem.fromScene(
+    new RoomEnvironment(),
+    0.04
+  ).texture;
+
+  scene.environment = env;
+
+} catch (e) {}
+
+pmrem.dispose();
+
+
+// ============================================================
+// LIGHTS
+// ============================================================
+
+const keyLight = new THREE.DirectionalLight(
+  0xfff0dd,
+  2.2
+);
+
+keyLight.position.set(5, 8, 6);
+keyLight.castShadow = true;
+
+keyLight.shadow.mapSize.set(1024, 1024);
+keyLight.shadow.camera.near = 0.5;
+keyLight.shadow.camera.far = 30;
+
+keyLight.shadow.camera.left = -8;
+keyLight.shadow.camera.right = 8;
+keyLight.shadow.camera.top = 8;
+keyLight.shadow.camera.bottom = -8;
+
+keyLight.shadow.bias = -0.0005;
+
+scene.add(keyLight);
+
+
+const fillLight = new THREE.DirectionalLight(
+  0x88aaff,
+  0.9
+);
+
+fillLight.position.set(-6, 3, 5);
+scene.add(fillLight);
+
+
+const rimLight = new THREE.PointLight(
+  0xc9a87c,
+  1.6,
+  22
+);
+
+rimLight.position.set(0, 4, -6);
+scene.add(rimLight);
+
+
+const underLight = new THREE.PointLight(
+  0x556688,
+  0.7,
+  15
+);
+
+underLight.position.set(0, -5, 2);
+scene.add(underLight);
+
+scene.add(
+  new THREE.AmbientLight(0x2a2a3a, 0.5)
+);
+
+
+// ============================================================
+// ATMOSPHERIC DUST
+// ============================================================
+
+const PCOUNT = 900;
+
+const pGeo = new THREE.BufferGeometry();
+const pPos = new Float32Array(PCOUNT * 3);
+const pSpd = new Float32Array(PCOUNT);
+
+for (let i = 0; i < PCOUNT; i++) {
+
+  pPos[i*3] = (Math.random() - 0.5) * 32;
+
+  pPos[i*3+1] = (Math.random() - 0.5) * 28;
+
+  pPos[i*3+2] = (Math.random() - 0.5) * 22 - 6;
+
+  pSpd[i] = 0.1 + Math.random() * 0.5;
+}
+
+pGeo.setAttribute(
+  'position',
+  new THREE.BufferAttribute(pPos, 3)
+);
+
+const pMat = new THREE.PointsMaterial({
+  color: 0xc9b8a0,
+  size: 0.045,
+  transparent: true,
+  opacity: 0.35,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+  sizeAttenuation: true
+});
+
+const particles = new THREE.Points(pGeo, pMat);
+
+scene.add(particles);
+
+
+// ============================================================
+// BACKGROUND GLOW
+// ============================================================
+
+const glowCanvas = document.createElement('canvas');
+
+glowCanvas.width = 256;
+glowCanvas.height = 256;
+
+const gctx = glowCanvas.getContext('2d');
+
+const grad = gctx.createRadialGradient(
+  128, 128, 0,
+  128, 128, 128
+);
+
+grad.addColorStop(
+  0,
+  'rgba(190, 150, 110, 0.35)'
+);
+
+grad.addColorStop(
+  0.5,
+  'rgba(120, 90, 60, 0.12)'
+);
+
+grad.addColorStop(
+  1,
+  'rgba(0, 0, 0, 0)'
+);
+
+gctx.fillStyle = grad;
+gctx.fillRect(0, 0, 256, 256);
+
+const glowTex = new THREE.CanvasTexture(glowCanvas);
+
+const glowSprite = new THREE.Sprite(
+  new THREE.SpriteMaterial({
+    map: glowTex,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    opacity: 0.7
+  })
+);
+
+glowSprite.scale.set(9, 9, 1);
+glowSprite.position.set(0, 0, -4);
+
+scene.add(glowSprite);
+
+
+// ============================================================
+// PREMIUM PBR MATERIALS
+// ============================================================
+
+const lacquerMat = new THREE.MeshPhysicalMaterial({
+  color: 0x123d70,
+  roughness: 0.16,
+  metalness: 0.42,
+  clearcoat: 1.0,
+  clearcoatRoughness: 0.06,
+  envMapIntensity: 1.6
+});
+
+const goldMat = new THREE.MeshStandardMaterial({
+  color: 0xe8bd68,
+  roughness: 0.13,
+  metalness: 1.0,
+  envMapIntensity: 2.0
+});
+
+const steelMat = new THREE.MeshStandardMaterial({
+  color: 0xd8dce4,
+  roughness: 0.1,
+  metalness: 1.0,
+  envMapIntensity: 1.8
+});
+
+const matteMat = new THREE.MeshStandardMaterial({
+  color: 0x102a3a,
+  roughness: 0.34,
+  metalness: 0.48,
+  envMapIntensity: 1.1
+});
+
+const ballMat = new THREE.MeshStandardMaterial({
+  color: 0xb9d8ed,
+  roughness: 0.2,
+  metalness: 1.0,
+  envMapIntensity: 1.8
+});
+
+
+// ============================================================
+// PEN ASSEMBLY
+// ============================================================
+
+const penGroup = new THREE.Group();
+
+scene.add(penGroup);
+
+const parts = {};
+
+function addPart(name, geo, mat, pos, rot) {
+
+  const mesh = new THREE.Mesh(geo, mat);
+
+  mesh.name = name;
+
+  mesh.position.set(...pos);
+  mesh.rotation.set(...rot);
+
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+
+  mesh.userData.final = {
+    pos: [...pos],
+    rot: [...rot]
+  };
+
+  penGroup.add(mesh);
+
+  parts[name] = mesh;
+}
+
+
+// 1. Upper barrel
+
+addPart(
+  'barrel',
+  new THREE.CylinderGeometry(0.5, 0.5, 4.0, 64, 1),
+  lacquerMat,
+  [0, 1.0, 0],
+  [0, 0, 0]
+);
+
+
+// 2. Middle gold band
+
+addPart(
+  'band',
+  new THREE.TorusGeometry(0.51, 0.04, 24, 64),
+  goldMat,
+  [0, -1.0, 0],
+  [Math.PI / 2, 0, 0]
+);
+
+
+// 3. Lower grip
+
+addPart(
+  'grip',
+  new THREE.CylinderGeometry(0.4, 0.5, 2.5, 64, 1),
+  matteMat,
+  [0, -2.25, 0],
+  [0, 0, 0]
+);
+
+
+// 4. Steel tip
+
+addPart(
+  'tipCone',
+  new THREE.ConeGeometry(0.4, 0.8, 48),
+  steelMat,
+  [0, -3.9, 0],
+  [Math.PI, 0, 0]
+);
+
+
+// 5. Ball tip
+
+addPart(
+  'ballTip',
+  new THREE.SphereGeometry(0.06, 16, 16),
+  ballMat,
+  [0, -4.35, 0],
+  [0, 0, 0]
+);
+
+
+// 6. Finial
+
+addPart(
+  'finial',
+  new THREE.CylinderGeometry(0.45, 0.5, 0.4, 48, 1),
+  lacquerMat,
+  [0, 3.2, 0],
+  [0, 0, 0]
+);
+
+
+// 7. Click button
+
+addPart(
+  'clickBtn',
+  new THREE.CylinderGeometry(0.25, 0.25, 0.3, 32, 1),
+  goldMat,
+  [0, 3.55, 0],
+  [0, 0, 0]
+);
+
+
+// 8. Curved clip
+
+const clipCurve = new THREE.CatmullRomCurve3([
+
+  new THREE.Vector3(0.45, 2.9, 0),
+  new THREE.Vector3(0.58, 2.75, 0),
+  new THREE.Vector3(0.62, 2.2, 0),
+  new THREE.Vector3(0.62, 1.6, 0),
+  new THREE.Vector3(0.58, 1.1, 0)
+
+]);
+
+addPart(
+  'clip',
+  new THREE.TubeGeometry(
+    clipCurve,
+    40,
+    0.05,
+    8,
+    false
+  ),
+  goldMat,
+  [0, 0, 0],
+  [0, 0, 0]
+);
+
+
+// 9. Clip end
+
+addPart(
+  'clipEnd',
+  new THREE.SphereGeometry(0.09, 16, 16),
+  goldMat,
+  [0.58, 1.1, 0],
+  [0, 0, 0]
+);
+
+
+// ============================================================
+// PREMIUM PEN DETAILS
+// ============================================================
+
+const platinumMat = new THREE.MeshStandardMaterial({
+  color: 0xb9d8ed,
+  roughness: 0.18,
+  metalness: 0.95,
+  envMapIntensity: 1.8
+});
+
+const enamelMat = new THREE.MeshPhysicalMaterial({
+  color: 0x39a6c8,
+  roughness: 0.2,
+  metalness: 0.35,
+  clearcoat: 1,
+  clearcoatRoughness: 0.08,
+  emissive: 0x062b42
+});
+
+const darkInsetMat = new THREE.MeshStandardMaterial({
+  color: 0x071b2b,
+  roughness: 0.28,
+  metalness: 0.55
+});
+
+
+function attachDetail(
+  parentName,
+  geometry,
+  material,
+  position,
+  rotation = [0, 0, 0]
+) {
+
+  const detail = new THREE.Mesh(
+    geometry,
+    material
+  );
+
+  detail.position.set(...position);
+  detail.rotation.set(...rotation);
+
+  detail.castShadow = true;
+  detail.receiveShadow = true;
+
+  parts[parentName].add(detail);
+
+  return detail;
+}
+
+
+// BARREL METALLIC RINGS
+
+attachDetail(
+  'barrel',
+  new THREE.TorusGeometry(0.505, 0.018, 12, 64),
+  platinumMat,
+  [0, -0.82, 0],
+  [Math.PI / 2, 0, 0]
+);
+
+attachDetail(
+  'barrel',
+  new THREE.TorusGeometry(0.505, 0.018, 12, 64),
+  goldMat,
+  [0, 2.78, 0],
+  [Math.PI / 2, 0, 0]
+);
+
+
+// ENAMEL CENTER STRIPE
+
+attachDetail(
+  'barrel',
+  new THREE.BoxGeometry(0.035, 2.15, 0.018),
+  enamelMat,
+  [0, 0.95, 0.493]
+);
+
+
+// DECORATIVE BARREL INSET
+
+attachDetail(
+  'barrel',
+  new THREE.BoxGeometry(0.19, 0.48, 0.025),
+  darkInsetMat,
+  [0, 1.15, 0.505]
+);
+
+attachDetail(
+  'barrel',
+  new THREE.BoxGeometry(0.105, 0.018, 0.012),
+  goldMat,
+  [0, 1.36, 0.523]
+);
+
+
+// PRECISION GRIP RINGS
+
+[-3.12, -2.98, -1.42].forEach((y, index) => {
+
+  attachDetail(
+    'grip',
+    new THREE.TorusGeometry(
+      index === 2 ? 0.405 : 0.43,
+      0.018,
+      10,
+      56
+    ),
+    index === 1 ? platinumMat : goldMat,
+    [0, y + 2.25, 0],
+    [Math.PI / 2, 0, 0]
+  );
+
+});
+
+
+// TIP COLLAR
+
+attachDetail(
+  'tipCone',
+  new THREE.TorusGeometry(0.385, 0.025, 12, 48),
+  goldMat,
+  [0, 0.27, 0],
+  [Math.PI / 2, 0, 0]
+);
+
+
+// FINIAL ACCENT
+
+attachDetail(
+  'finial',
+  new THREE.TorusGeometry(0.47, 0.018, 12, 56),
+  platinumMat,
+  [0, -0.12, 0],
+  [Math.PI / 2, 0, 0]
+);
+
+
+// ============================================================
+// SIGNATURE — cursive "Pranav Krishna H"
+// The text is rasterised, then a geodesic distance field is
+// grown across the glyphs so the ink can be revealed exactly
+// along the path a real hand would write.
+// ============================================================
+
+const SIGN_TEXT = 'Pranav Krishna H';
+
+// where the signature lives in 3D
+const sigPlaneCenter = new THREE.Vector3(0, -0.35, -0.5);
+
+let sigPlaneW = 11;
+let sigPlaneH = 3;
+let sigAspect = 0.27;
+
+// normalised writing path (u,v in 0..1 across the canvas)
+let sigPath = [];
+const SIG_BINS = 260;
+
+const _tmpTip = new THREE.Vector3();
+
+
+function buildSignatureData() {
+
+  const FONT_SIZE = 150;
+
+  const FONT =
+    'italic ' + FONT_SIZE +
+    'px "Brush Script MT","Segoe Script","Lucida Handwriting",' +
+    '"Snell Roundhand","Apple Chancery","URW Chancery L",cursive';
+
+  const measureCanvas = document.createElement('canvas');
+  const mctx = measureCanvas.getContext('2d');
+
+  mctx.font = FONT;
+
+  let textWidth = Math.ceil(
+    mctx.measureText(SIGN_TEXT).width
+  );
+
+  if (!isFinite(textWidth) || textWidth < 40) {
+    textWidth = SIGN_TEXT.length * FONT_SIZE * 0.55;
+  }
+
+  const padX = 56;
+
+  const W = Math.ceil((textWidth + padX * 2) / 4) * 4;
+  const H = 320;
+  const baseline = 218;
+
+  const canvas2 = document.createElement('canvas');
+
+  canvas2.width = W;
+  canvas2.height = H;
+
+  const ctx = canvas2.getContext('2d');
+
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.font = FONT;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+
+  const inkGrad = ctx.createLinearGradient(
+    0, baseline - 150,
+    0, baseline + 70
+  );
+
+  inkGrad.addColorStop(0.00, '#fff6dd');
+  inkGrad.addColorStop(0.42, '#f2cd86');
+  inkGrad.addColorStop(1.00, '#b9832f');
+
+  ctx.fillStyle = inkGrad;
+  ctx.fillText(SIGN_TEXT, padX, baseline);
+
+  // ---- read back the alpha ---------------------------------
+
+  const img = ctx.getImageData(0, 0, W, H);
+  const px = img.data;
+
+  const N = W * H;
+  const inked = new Uint8Array(N);
+
+  for (let i = 0; i < N; i++) {
+    inked[i] = px[i * 4 + 3] > 24 ? 1 : 0;
+  }
+
+  // ---- label connected components --------------------------
+
+  const comp = new Int32Array(N).fill(-1);
+  const stack = new Int32Array(N);
+  const comps = [];
+
+  for (let i = 0; i < N; i++) {
+
+    if (!inked[i] || comp[i] !== -1) continue;
+
+    const id = comps.length;
+
+    let sp = 0;
+    stack[sp++] = i;
+    comp[i] = id;
+
+    let minX = W;
+    let seed = i;
+    let seedX = W;
+    let seedY = H;
+
+    while (sp > 0) {
+
+      const p = stack[--sp];
+      const x = p % W;
+      const y = (p - x) / W;
+
+      if (x < minX) minX = x;
+
+      if (x < seedX || (x === seedX && y < seedY)) {
+        seedX = x;
+        seedY = y;
+        seed = p;
+      }
+
+      for (let dy = -1; dy <= 1; dy++) {
+
+        const ny = y + dy;
+        if (ny < 0 || ny >= H) continue;
+
+        for (let dx = -1; dx <= 1; dx++) {
+
+          if (dx === 0 && dy === 0) continue;
+
+          const nx = x + dx;
+          if (nx < 0 || nx >= W) continue;
+
+          const q = ny * W + nx;
+
+          if (inked[q] && comp[q] === -1) {
+            comp[q] = id;
+            stack[sp++] = q;
+          }
+        }
+      }
+    }
+
+    comps.push({ id, minX, seed });
+  }
+
+  // write components left to right (a hand never jumps back)
+
+  comps.sort((a, b) => a.minX - b.minX);
+
+  // ---- geodesic growth per component -----------------------
+
+  const order = new Float32Array(N).fill(1);
+  const dist = new Float32Array(N);
+  const visited = new Uint8Array(N);
+  const queue = new Int32Array(N);
+
+  let base = 0;
+  const PEN_LIFT = 14;
+
+  for (let ci = 0; ci < comps.length; ci++) {
+
+    const c = comps[ci];
+
+    let qh = 0, qt = 0;
+
+    queue[qt++] = c.seed;
+    visited[c.seed] = 1;
+    dist[c.seed] = 0;
+
+    let maxD = 0;
+
+    while (qh < qt) {
+
+      const p = queue[qh++];
+      const d = dist[p];
+
+      const x = p % W;
+      const y = (p - x) / W;
+
+      for (let dy = -1; dy <= 1; dy++) {
+
+        const ny = y + dy;
+        if (ny < 0 || ny >= H) continue;
+
+        for (let dx = -1; dx <= 1; dx++) {
+
+          if (dx === 0 && dy === 0) continue;
+
+          const nx = x + dx;
+          if (nx < 0 || nx >= W) continue;
+
+          const q = ny * W + nx;
+
+          if (inked[q] && comp[q] === c.id && !visited[q]) {
+
+            visited[q] = 1;
+            dist[q] = d + 1;
+
+            if (d + 1 > maxD) maxD = d + 1;
+
+            queue[qt++] = q;
+          }
+        }
+      }
+    }
+
+    for (let k = 0; k < qt; k++) {
+      order[queue[k]] = base + dist[queue[k]];
+    }
+
+    base += maxD + PEN_LIFT;
+  }
+
+  const total = Math.max(base, 1);
+
+  // ---- sample the pen path ---------------------------------
+
+  const bSumX = new Float32Array(SIG_BINS);
+  const bSumY = new Float32Array(SIG_BINS);
+  const bCnt = new Int32Array(SIG_BINS);
+
+  for (let i = 0; i < N; i++) {
+
+    if (!inked[i]) continue;
+
+    const o = Math.min(0.999999, order[i] / total);
+    const b = Math.floor(o * SIG_BINS);
+
+    const x = i % W;
+    const y = (i - x) / W;
+
+    bSumX[b] += x;
+    bSumY[b] += y;
+    bCnt[b]++;
+  }
+
+  const path = new Array(SIG_BINS).fill(null);
+
+  for (let b = 0; b < SIG_BINS; b++) {
+    if (bCnt[b] > 0) {
+      path[b] = {
+        u: (bSumX[b] / bCnt[b]) / W,
+        v: 1 - (bSumY[b] / bCnt[b]) / H
+      };
+    }
+  }
+
+  let last = null;
+
+  for (let b = 0; b < SIG_BINS; b++) {
+    if (path[b]) last = path[b];
+    else if (last) path[b] = { u: last.u, v: last.v };
+  }
+
+  last = null;
+
+  for (let b = SIG_BINS - 1; b >= 0; b--) {
+    if (path[b]) last = path[b];
+    else if (last) path[b] = { u: last.u, v: last.v };
+  }
+
+  for (let b = 0; b < SIG_BINS; b++) {
+    if (!path[b]) path[b] = { u: 0.5, v: 0.5 };
+  }
+
+  sigPath = path;
+
+  // ---- order texture ---------------------------------------
+
+  const orderData = new Uint8Array(N * 4);
+
+  for (let y = 0; y < H; y++) {
+
+    const srcRow = y * W;
+    const dstRow = (H - 1 - y) * W;
+
+    for (let x = 0; x < W; x++) {
+
+      const i = srcRow + x;
+
+      let v = order[i] / total;
+      v = v < 0 ? 0 : (v > 1 ? 1 : v);
+
+      const j = (dstRow + x) * 4;
+
+      orderData[j] = Math.round(v * 255);
+      orderData[j + 1] = 0;
+      orderData[j + 2] = 0;
+      orderData[j + 3] = 255;
+    }
+  }
+
+  const orderTexture = new THREE.DataTexture(
+    orderData,
+    W,
+    H,
+    THREE.RGBAFormat,
+    THREE.UnsignedByteType
+  );
+
+  orderTexture.minFilter = THREE.LinearFilter;
+  orderTexture.magFilter = THREE.LinearFilter;
+  orderTexture.wrapS = THREE.ClampToEdgeWrapping;
+  orderTexture.wrapT = THREE.ClampToEdgeWrapping;
+  orderTexture.flipY = false;
+  orderTexture.needsUpdate = true;
+
+  // ---- glyph texture ---------------------------------------
+
+  const textTexture = new THREE.CanvasTexture(canvas2);
+  textTexture.minFilter = THREE.LinearFilter;
+  textTexture.magFilter = THREE.LinearFilter;
+  textTexture.wrapS = THREE.ClampToEdgeWrapping;
+  textTexture.wrapT = THREE.ClampToEdgeWrapping;
+
+  return {
+    textTexture,
+    orderTexture,
+    aspect: H / W
+  };
+}
+
+
+const sigData = buildSignatureData();
+
+sigAspect = sigData.aspect;
+
+
+// ---- ink plane ---------------------------------------------
+
+const inkUniforms = {
+  uText:     { value: sigData.textTexture },
+  uOrder:    { value: sigData.orderTexture },
+  uProgress: { value: 0 },
+  uOpacity:  { value: 1 }
+};
+
+const inkMaterial = new THREE.ShaderMaterial({
+
+  uniforms: inkUniforms,
+
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+
+  fragmentShader: `
+    uniform sampler2D uText;
+    uniform sampler2D uOrder;
+    uniform float uProgress;
+    uniform float uOpacity;
+    varying vec2 vUv;
+
+    void main() {
+      vec4 tex = texture2D(uText, vUv);
+      float order = texture2D(uOrder, vUv).r;
+      float reveal = 1.0 - smoothstep(uProgress - 0.035, uProgress + 0.005, order);
+      float a = tex.a * reveal * uOpacity;
+      if (a < 0.004) discard;
+      gl_FragColor = vec4(tex.rgb, a);
+    }
+  `,
+
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending
+});
+
+const signaturePlane = new THREE.Mesh(
+  new THREE.PlaneGeometry(1, 1),
+  inkMaterial
+);
+
+signaturePlane.position.copy(sigPlaneCenter);
+signaturePlane.renderOrder = 4;
+
+scene.add(signaturePlane);
+
+
+function layoutSignature() {
+
+  const dist = 14;
+
+  const vh = 2 * Math.tan(
+    Math.PI / 180 * camera.fov * 0.5
+  ) * dist;
+
+  const vw = vh * camera.aspect;
+
+  sigPlaneW = Math.min(vw * 0.82, 13.0);
+  sigPlaneH = sigPlaneW * sigAspect;
+
+  if (sigPlaneH > vh * 0.55) {
+    sigPlaneH = vh * 0.55;
+    sigPlaneW = sigPlaneH / sigAspect;
+  }
+
+  signaturePlane.scale.set(sigPlaneW, sigPlaneH, 1);
+}
+
+layoutSignature();
+
+
+// ---- pen tip sampler ---------------------------------------
+
+function getSignaturePoint(t) {
+
+  const n = sigPath.length;
+
+  if (n === 0) return _tmpTip.set(0, 0, 0);
+
+  const f = Math.max(0, Math.min(1, t)) * (n - 1);
+  const i = Math.floor(f);
+  const fr = f - i;
+
+  const a = sigPath[i];
+  const b = sigPath[Math.min(n - 1, i + 1)];
+
+  const u = a.u + (b.u - a.u) * fr;
+  const v = a.v + (b.v - a.v) * fr;
+
+  return _tmpTip.set(
+    sigPlaneCenter.x + (u - 0.5) * sigPlaneW,
+    sigPlaneCenter.y + (v - 0.5) * sigPlaneH,
+    sigPlaneCenter.z + 0.30
+  );
+}
+
+
+// ---- writing pose ------------------------------------------
+
+const writeQuat = new THREE.Quaternion().setFromEuler(
+  new THREE.Euler(-0.10, 0.0, -0.55)
+);
+
+const writeTipLocal = new THREE.Vector3(0, -4.35, 0)
+  .applyQuaternion(writeQuat);
+
+
+// ============================================================
+// EASING
+// ============================================================
+
+function easeOutQuint(t) {
+  return 1 - Math.pow(1 - t, 5);
+}
+
+function easeOutCubic(t) {
+  return 1 - Math.pow(1 - t, 3);
+}
+
+function easeOutBack(t) {
+
+  const c1 = 1.2;
+  const c3 = c1 + 1;
+
+  return 1 +
+    c3 * Math.pow(t - 1, 3) +
+    c1 * Math.pow(t - 1, 2);
+}
+
+
+// ============================================================
+// ASSEMBLY TIMELINE  (compressed into 0.00 – 0.62)
+// ============================================================
+
+const timeline = [
+
+  {
+    name: 'barrel',
+    start: 0.02,
+    end: 0.15,
+    ease: easeOutQuint,
+    from: {
+      pos: [0, -12, 0],
+      rot: [0, 0, 1.2]
+    }
+  },
+
+  {
+    name: 'band',
+    start: 0.11,
+    end: 0.22,
+    ease: easeOutBack,
+    from: {
+      pos: [0, -1, 5],
+      rot: [Math.PI/2, 0, 0]
+    }
+  },
+
+  {
+    name: 'grip',
+    start: 0.17,
+    end: 0.30,
+    ease: easeOutQuint,
+    from: {
+      pos: [0, -10, 0],
+      rot: [0, 0, -0.8]
+    }
+  },
+
+  {
+    name: 'finial',
+    start: 0.25,
+    end: 0.36,
+    ease: easeOutBack,
+    from: {
+      pos: [0, 9, 0],
+      rot: [0, 0, 0]
+    }
+  },
+
+  {
+    name: 'clickBtn',
+    start: 0.31,
+    end: 0.42,
+    ease: easeOutBack,
+    from: {
+      pos: [0, 9, 0],
+      rot: [0, 0, 0]
+    }
+  },
+
+  {
+    name: 'clip',
+    start: 0.36,
+    end: 0.50,
+    ease: easeOutQuint,
+    from: {
+      pos: [5, 0, 0],
+      rot: [0, 0, -1.0]
+    }
+  },
+
+  {
+    name: 'clipEnd',
+    start: 0.44,
+    end: 0.53,
+    ease: easeOutQuint,
+    from: {
+      pos: [5, -1.5, 0],
+      rot: [0, 0, 0]
+    }
+  },
+
+  {
+    name: 'tipCone',
+    start: 0.47,
+    end: 0.59,
+    ease: easeOutQuint,
+    from: {
+      pos: [0, -10, 0],
+      rot: [Math.PI * 2, 0, 0]
+    }
+  },
+
+  {
+    name: 'ballTip',
+    start: 0.54,
+    end: 0.62,
+    ease: easeOutQuint,
+    from: {
+      pos: [0, -10, 0],
+      rot: [0, 0, 0]
+    }
+  }
+
+];
+
+
+// ============================================================
+// CAMERA KEYFRAMES
+// ============================================================
+
+const camKeys = [
+
+  { p: 0.00, pos: [0, 1.5, 16],     look: [0, 0, 0] },
+
+  { p: 0.10, pos: [4, 2.5, 12],     look: [0, 0, 0] },
+
+  { p: 0.22, pos: [6, 0.5, 10],     look: [0, -0.5, 0] },
+
+  { p: 0.34, pos: [4, 3.5, 9],      look: [0, 0.5, 0] },
+
+  { p: 0.45, pos: [-2, 2.5, 8.5],   look: [0, 0.5, 0] },
+
+  { p: 0.55, pos: [-5, 0.5, 9],     look: [0, -0.5, 0] },
+
+  { p: 0.64, pos: [-3, -1, 9],      look: [0, -1, 0] },
+
+  { p: 0.72, pos: [0, 0.8, 13],     look: [0, -0.35, -0.2] },
+
+  { p: 0.82, pos: [0, 0.9, 13.9],   look: [0, -0.35, -0.35] },
+
+  { p: 1.00, pos: [0, 0.9, 13.1],   look: [0, -0.35, -0.35] }
+
+];
+
+
+function smoothstep(t) {
+
+  t = Math.max(0, Math.min(1, t));
+
+  return t * t * (3 - 2 * t);
+}
+
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+
+function getCameraTarget(progress) {
+
+  let i = 0;
+
+  while (
+    i < camKeys.length - 2 &&
+    camKeys[i + 1].p < progress
+  ) {
+    i++;
+  }
+
+  const a = camKeys[i];
+  const b = camKeys[i + 1];
+
+  const t = b.p === a.p
+    ? 0
+    : Math.max(
+        0,
+        Math.min(
+          1,
+          (progress - a.p) / (b.p - a.p)
+        )
+      );
+
+  const et = smoothstep(t);
+
+  return {
+
+    pos: [
+      lerp(a.pos[0], b.pos[0], et),
+      lerp(a.pos[1], b.pos[1], et),
+      lerp(a.pos[2], b.pos[2], et)
+    ],
+
+    look: [
+      lerp(a.look[0], b.look[0], et),
+      lerp(a.look[1], b.look[1], et),
+      lerp(a.look[2], b.look[2], et)
+    ]
+
+  };
+}
+
+
+// ============================================================
+// POST PROCESSING
+// ============================================================
+
+const composer = new EffectComposer(renderer);
+
+composer.addPass(
+  new RenderPass(scene, camera)
+);
+
+const bloom = new UnrealBloomPass(
+  new THREE.Vector2(
+    window.innerWidth,
+    window.innerHeight
+  ),
+  0.4,
+  0.7,
+  0.85
+);
+
+composer.addPass(bloom);
+
+
+// ============================================================
+// SCROLL STATE + CINEMATIC AUTOSCROLL
+// ============================================================
+
+let targetProgress = 0;
+let currentProgress = 0;
+
+const progressFill = document.getElementById('progress-fill');
+const titleOverlay = document.getElementById('title-overlay');
+const scrollHint   = document.getElementById('scroll-hint');
+const endOverlay   = document.getElementById('end-overlay');
+const replayBtn    = document.getElementById('replay-btn');
+
+// auto-scroll that drives the whole film
+const AUTO_DURATION = 24000;   // ms, top -> bottom
+let autoScrolling = true;
+let autoStart = performance.now();
+
+if ('scrollRestoration' in history) {
+  history.scrollRestoration = 'manual';
+}
+
+
+function updateScrollTarget() {
+
+  const maxScroll =
+    document.documentElement.scrollHeight -
+    window.innerHeight;
+
+  targetProgress = maxScroll > 0
+    ? Math.min(
+        1,
+        Math.max(0, window.scrollY / maxScroll)
+      )
+    : 0;
+}
+
+
+function cancelAutoScroll() {
+  autoScrolling = false;
+}
+
+['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(ev => {
+  window.addEventListener(ev, cancelAutoScroll, { passive: true });
+});
+
+
+replayBtn.addEventListener('click', () => {
+
+  cancelAutoScroll();
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  setTimeout(() => {
+    autoStart = performance.now();
+    autoScrolling = true;
+  }, 1200);
+
+});
+
+
+window.addEventListener(
+  'scroll',
+  updateScrollTarget,
+  { passive: true }
+);
+
+
+window.addEventListener('resize', () => {
+
+  camera.aspect =
+    window.innerWidth / window.innerHeight;
+
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
+
+  composer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
+
+  layoutSignature();
+
+  updateScrollTarget();
+
+});
+
+
+// ============================================================
+// ANIMATION LOOP
+// ============================================================
+
+const clock = new THREE.Clock();
+
+let time = 0;
+
+const _qAssembly = new THREE.Quaternion();
+const _qWrite = writeQuat;
+const _euler = new THREE.Euler();
+const _pAssembly = new THREE.Vector3();
+const _pWriting = new THREE.Vector3();
+
+
+function animate() {
+
+  const delta = Math.min(
+    clock.getDelta(),
+    0.05
+  );
+
+  time += delta;
+
+
+  // ---- cinematic autoscroll --------------------------------
+
+  if (autoScrolling) {
+
+    const t = Math.min(
+      1,
+      (performance.now() - autoStart) / AUTO_DURATION
+    );
+
+    const eased = t * t * (3 - 2 * t);
+
+    const maxScroll =
+      document.documentElement.scrollHeight -
+      window.innerHeight;
+
+    if (maxScroll > 0) {
+      window.scrollTo(0, eased * maxScroll);
+    }
+
+    updateScrollTarget();
+
+    if (t >= 1) autoScrolling = false;
+  }
+
+
+  // ---- smoothed progress -----------------------------------
+
+  currentProgress +=
+    (targetProgress - currentProgress) *
+    (1 - Math.exp(-delta * 8));
+
+  if (
+    Math.abs(targetProgress - currentProgress) < 0.0001
+  ) {
+    currentProgress = targetProgress;
+  }
+
+
+  // ---- part transforms -------------------------------------
+
+  for (const kf of timeline) {
+
+    const mesh = parts[kf.name];
+
+    if (!mesh) continue;
+
+    const localT =
+      (currentProgress - kf.start) /
+      (kf.end - kf.start);
+
+    if (localT <= 0) {
+      mesh.visible = false;
+      continue;
+    }
+
+    mesh.visible = true;
+
+    const eased = kf.ease(
+      Math.min(1, localT)
+    );
+
+    const f = mesh.userData.final;
+    const a = kf.from;
+
+    mesh.scale.setScalar(
+      lerp(
+        0.6,
+        1,
+        smoothstep(localT * 2.5)
+      )
+    );
+
+    mesh.position.set(
+      lerp(a.pos[0], f.pos[0], eased),
+      lerp(a.pos[1], f.pos[1], eased),
+      lerp(a.pos[2], f.pos[2], eased)
+    );
+
+    mesh.rotation.set(
+      lerp(a.rot[0], f.rot[0], eased),
+      lerp(a.rot[1], f.rot[1], eased),
+      lerp(a.rot[2], f.rot[2], eased)
+    );
+
+  }
+
+
+  // ---- finale click ----------------------------------------
+
+  const click = Math.sin(
+    Math.PI *
+    Math.max(
+      0,
+      Math.min(
+        1,
+        (currentProgress - 0.615) / 0.05
+      )
+    )
+  );
+
+  parts.clickBtn.position.y -= click * 0.14;
+
+
+  // ---- pen pose: assembly drift -> writing stance ----------
+
+  const spin = smoothstep(
+    (currentProgress - 0.62) / 0.10
+  ) * Math.PI * 2;
+
+  _euler.set(
+    Math.sin(time * 0.3) * 0.02,
+    Math.sin(time * 0.4) * 0.2 +
+      currentProgress * 0.32 - 0.6 + spin,
+    Math.cos(time * 0.25) * 0.015
+  );
+
+  _qAssembly.setFromEuler(_euler);
+
+  _pAssembly.set(0, Math.sin(time * 0.5) * 0.06, 0);
+
+  // writing progress 0..1
+  const writeT = Math.max(
+    0,
+    Math.min(1, (currentProgress - 0.80) / 0.18)
+  );
+
+  const tip = getSignaturePoint(writeT);
+
+  _pWriting.copy(tip).sub(writeTipLocal);
+
+  const writeBlend = smoothstep(
+    (currentProgress - 0.72) / 0.08
+  );
+
+  penGroup.quaternion
+    .copy(_qAssembly)
+    .slerp(_qWrite, writeBlend);
+
+  penGroup.position
+    .copy(_pAssembly)
+    .lerp(_pWriting, writeBlend);
+
+
+  // ---- ink reveal ------------------------------------------
+
+  inkUniforms.uProgress.value = writeT * 1.02 - 0.01;
+
+
+  // ---- camera ----------------------------------------------
+
+  const camT = getCameraTarget(currentProgress);
+
+  const drift = time * 0.05;
+
+  const targetPos = new THREE.Vector3(
+    camT.pos[0] + Math.sin(drift) * 0.35,
+    camT.pos[1] + Math.cos(drift * 0.7) * 0.2,
+    camT.pos[2]
+  );
+
+  camera.position.lerp(
+    targetPos,
+    1 - Math.exp(-delta * 6)
+  );
+
+  camera.lookAt(
+    camT.look[0],
+    camT.look[1],
+    camT.look[2]
+  );
+
+
+  // ---- lights ----------------------------------------------
+
+  keyLight.intensity =
+    1.6 + currentProgress * 1.1;
+
+  rimLight.intensity =
+    1.1 + currentProgress * 1.4;
+
+
+  // ---- assembly energy -------------------------------------
+
+  let energy = 0;
+
+  for (const kf of timeline) {
+
+    const t =
+      (currentProgress - kf.start) /
+      (kf.end - kf.start);
+
+    if (t > 0.85 && t < 1.15) {
+
+      energy = Math.max(
+        energy,
+        Math.sin(
+          (t - 0.85) * Math.PI / 0.3
+        )
+      );
+
+    }
+
+  }
+
+  renderer.toneMappingExposure =
+    1.1 + energy * 0.22;
+
+
+  // ---- particles -------------------------------------------
+
+  const arr =
+    particles.geometry.attributes.position.array;
+
+  for (let i = 0; i < PCOUNT; i++) {
+
+    arr[i*3+1] +=
+      delta * 0.15 * pSpd[i];
+
+    if (arr[i*3+1] > 14) {
+      arr[i*3+1] = -14;
+    }
+
+  }
+
+  particles.geometry.attributes.position.needsUpdate = true;
+
+
+  // ---- UI --------------------------------------------------
+
+  progressFill.style.width =
+    (currentProgress * 100) + '%';
+
+  const titleOpacity =
+    1 - smoothstep(
+      (currentProgress - 0.01) / 0.07
+    );
+
+  titleOverlay.style.opacity = titleOpacity;
+
+  const hintOpacity =
+    (1 - smoothstep(currentProgress / 0.04)) * 0.55;
+
+  scrollHint.style.opacity = hintOpacity;
+
+  if (currentProgress > 0.965) {
+    endOverlay.classList.add('visible');
+  } else {
+    endOverlay.classList.remove('visible');
+  }
+
+
+  // ---- render ----------------------------------------------
+
+  composer.render();
+
+  requestAnimationFrame(animate);
+
+}
+
+
+// ============================================================
+// INIT
+// ============================================================
+
+window.scrollTo(0, 0);
+
+updateScrollTarget();
+
+animate();
+
+window.addEventListener('load', () => {
+  updateScrollTarget();
+  layoutSignature();
+});
+
+</script>
+</body>
+</html>
